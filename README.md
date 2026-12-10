@@ -1,16 +1,8 @@
 <div align="center">
 
+<img src="assets/naiyya-hero.svg" alt="NAIYYA.OS — A portfolio, reimagined as a world" width="100%" />
+
 <sub>AN INTERACTIVE PERSONAL ARCHIVE · IN DEVELOPMENT</sub>
-
-# N A I Y Y A . O S
-
-### A portfolio, reimagined as a world.
-
-An evolving digital experience at the intersection of **software, artificial intelligence, independent research,** and **creative technology**.
-
-<br/>
-
-<code>VOL. 01</code> &nbsp; <code>THE DIGITAL ARCHIVE</code> &nbsp; <code>2026—</code>
 
 </div>
 
