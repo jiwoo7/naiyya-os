@@ -37,7 +37,7 @@ export function PantheonChamber() {
 
       <dl className="grid gap-px border border-border bg-border sm:grid-cols-2">
         {TENETS.map((t) => (
-          <div key={t.k} className="flex flex-col gap-2 bg-background/85 p-6 backdrop-blur-md">
+          <div key={t.k} data-tilt="10" className="flex flex-col gap-2 bg-background/85 p-6 backdrop-blur-md">
             <dt className="text-[11px] tracking-[0.3em] text-primary">{t.k}</dt>
             <dd className="font-serif text-xl leading-snug text-foreground">{t.v}</dd>
           </div>

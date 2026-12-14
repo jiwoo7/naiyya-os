@@ -1,4 +1,5 @@
 import { CHAMBERS, type ChamberId, type OSData } from '@/lib/types'
+import { Scramble } from '../scramble'
 
 type Props = {
   data: OSData
@@ -16,14 +17,14 @@ export function HomeChamber({ data, onNavigate }: Props) {
     <section aria-labelledby="home-title" className="flex min-h-[calc(100svh-8rem)] flex-col justify-between gap-16">
       <div className="flex flex-col gap-8 pt-6 md:pt-16">
         <p className="animate-rise text-[11px] tracking-[0.4em] text-primary" style={{ animationDelay: '200ms' }}>
-          SESSION OPEN · ACCESS LEVEL: GUEST
+          SESSION OPEN · ACCESS LEVEL: GUEST<span className="animate-blink">_</span>
         </p>
         <h1
           id="home-title"
           className="animate-rise text-gloss font-serif text-6xl leading-none font-light tracking-tight sm:text-8xl lg:text-[10rem]"
           style={{ animationDelay: '350ms' }}
         >
-          NAIYYA.OS
+          <Scramble text="NAIYYA.OS" delay={450} />
         </h1>
         <p
           className="animate-rise text-sm tracking-[0.5em] text-foreground md:text-base"
@@ -41,7 +42,7 @@ export function HomeChamber({ data, onNavigate }: Props) {
         </p>
       </div>
 
-      <div className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-[1.3fr_1fr]">
+      <div data-tilt="4" className="grid gap-px overflow-hidden border border-border bg-border md:grid-cols-[1.3fr_1fr]">
         <nav aria-label="Chamber index" className="bg-background/80 backdrop-blur-md">
           <ul className="flex flex-col">
             {CHAMBERS.slice(1).map((c, i) => (

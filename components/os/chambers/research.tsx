@@ -29,7 +29,7 @@ function Circumplex() {
   const S = 300
   const to = (v: number) => S / 2 + v * (S / 2 - 26)
   return (
-    <figure className="glass flex flex-col gap-4 p-5">
+    <figure data-tilt="6" className="glass flex flex-col gap-4 p-5">
       <figcaption className="flex items-center justify-between text-[11px] tracking-[0.3em] text-muted-foreground">
         <span>AFFECT CIRCUMPLEX</span>
         <span className="text-primary">{hover !== null ? AFFECTS[hover].label.toUpperCase() : 'HOVER A STATE'}</span>
@@ -69,7 +69,7 @@ function Circumplex() {
 
 function AgreementChart() {
   return (
-    <figure className="glass flex flex-col gap-5 p-5">
+    <figure data-tilt="6" className="glass flex flex-col gap-5 p-5">
       <figcaption className="text-[11px] tracking-[0.3em] text-muted-foreground">LABEL AGREEMENT ACROSS CULTURES</figcaption>
       <ul className="flex flex-col gap-4">
         {AGREEMENT.map((d) => (

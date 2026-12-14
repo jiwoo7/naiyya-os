@@ -38,7 +38,7 @@ export function IdentityChamber({ milestones }: { milestones: Milestone[] }) {
 
       <ol className="grid gap-px border border-border bg-border md:grid-cols-3">
         {PRINCIPLES.map((p, i) => (
-          <li key={p.title} className="flex flex-col gap-3 bg-background/85 p-6 backdrop-blur-md">
+          <li key={p.title} data-tilt="10" className="flex flex-col gap-3 bg-background/85 p-6 backdrop-blur-md">
             <span className="font-serif text-lg text-primary italic">Principle {['i', 'ii', 'iii'][i]}</span>
             <h3 className="font-serif text-2xl text-foreground">{p.title}</h3>
             <p className="text-sm leading-relaxed text-muted-foreground">{p.body}</p>

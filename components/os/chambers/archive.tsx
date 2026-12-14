@@ -66,6 +66,7 @@ export function ArchiveChamber({ writings }: { writings: Writing[] }) {
             <button
               type="button"
               onClick={() => setOpen(w)}
+              data-tilt="10"
               className="glass group flex h-full w-full flex-col gap-6 p-6 text-left transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-center justify-between text-[10px] tracking-[0.3em] text-muted-foreground">
