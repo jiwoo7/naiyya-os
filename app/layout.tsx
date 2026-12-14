@@ -1,20 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Cormorant_Garamond, JetBrains_Mono } from 'next/font/google'
 import { SITE_URL } from '@/lib/site'
 import './globals.css'
-
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600'],
-  style: ['normal', 'italic'],
-  variable: '--font-cormorant',
-})
-
-const jetbrains = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains',
-})
 
 const description =
   'Naiyya Thapa — independent builder and researcher in affective computing, emotion AI and privacy-first technology. Founder of SubtleSense.'
@@ -69,10 +56,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${cormorant.variable} ${jetbrains.variable} bg-background`}
-    >
+    <html lang="en" className="bg-background">
       <body className="font-mono antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />
         {children}

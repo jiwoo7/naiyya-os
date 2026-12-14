@@ -35,6 +35,8 @@
 /* Palette: void navy, chamber navy, silver, muted silver, six-eye blue */
 :root {
   color-scheme: dark;
+  --font-cormorant: Georgia;
+  --font-jetbrains: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --background: #03070f;
   --foreground: #d9e2ee;
   --card: #0a1426;

@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 
+export const dynamic = 'force-static'
 export const alt = 'NAIYYA.OS — A Mind in Progress'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
