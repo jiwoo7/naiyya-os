@@ -8,10 +8,13 @@ const signed = (n: number) => (n >= 0 ? '+' : '-') + Math.abs(n).toFixed(2).padS
 
 // Live readout of the 3D scene plus a pointer reticle. Writes to the DOM directly
 // on a timer so the React tree never re-renders for telemetry.
-export function Hud({ matrix }: { matrix: boolean }) {
+export function Hud({ matrix, sealed }: { matrix: boolean; sealed: boolean }) {
+  const sealedRef = useRef(sealed)
+  sealedRef.current = sealed
   const stats = useRef<HTMLPreElement>(null)
   const reticle = useRef<HTMLDivElement>(null)
   const coords = useRef<HTMLSpanElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const start = performance.now()
@@ -27,6 +30,8 @@ export function Hud({ matrix }: { matrix: boolean }) {
         `CAM.Y    ${signed(cam.y)}`,
         `CAM.Z    ${signed(cam.z)}`,
         `UPTIME   ${pad(up / 3600)}:${pad((up / 60) % 60)}:${pad(up % 60)}`,
+        `SIX EYES ${'ACTIVE'.padStart(7, ' ')}`,
+        `INFINITY ${(sealedRef.current ? 'SEALED' : 'ON').padStart(7, ' ')}`,
         `TARGET   ${telemetry.landmark}`,
       ].join('\n')
     }, 120)
@@ -41,17 +46,21 @@ export function Hud({ matrix }: { matrix: boolean }) {
         coords.current.textContent = `${pad(e.clientX, 4)},${pad(e.clientY, 4)}`
       }
     }
+    // Step aside once the visitor scrolls into the content.
+    const onScroll = () => panel.current?.classList.toggle('opacity-0', window.scrollY > 120)
     window.addEventListener('pointermove', onMove, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.clearInterval(id)
       window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('scroll', onScroll)
     }
   }, [])
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 hidden lg:block">
       <div className="hud-corners absolute inset-4" />
-      <div className="absolute top-8 right-8 flex flex-col items-end gap-2 border border-border bg-background/60 px-4 py-3 backdrop-blur-md">
+      <div ref={panel} className="absolute top-8 right-8 flex flex-col items-end gap-2 border border-border bg-background/60 px-4 py-3 backdrop-blur-md transition-opacity duration-500">
         <span className="text-[10px] tracking-[0.35em] text-primary">
           {matrix ? 'SYS.TELEMETRY · MATRIX' : 'SYS.TELEMETRY'}
           <span className="animate-blink ml-2 inline-block size-1.5 bg-primary align-middle" />

@@ -15,9 +15,9 @@ export function ChamberFrame({ index, title, note, children }: Props) {
           {' — '}
           {note.toUpperCase()}
         </p>
-        <h2 id={`chamber-${index}`} className="text-gloss font-serif text-5xl font-light text-balance md:text-7xl">
+        <h1 id={`chamber-${index}`} className="text-gloss font-serif text-5xl font-light text-balance md:text-7xl">
           {title}
-        </h2>
+        </h1>
       </header>
       {children}
     </section>

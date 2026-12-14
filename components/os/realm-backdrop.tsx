@@ -3,21 +3,29 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { createGlyphTextures } from '../intro/glyph-texture'
+import { createEyeMaterial } from '../intro/shaders'
 import { telemetry } from './telemetry'
 
-// One landmark per chamber. The camera flies to `cam` and frames `at`.
-const LANDMARKS: { name: string; at: [number, number, number]; cam: [number, number, number] }[] = [
-  { name: 'TESSERACT · 4D HYPERCUBE · 16V 32E', at: [0, 2, 0], cam: [0, 2.6, 11] },
-  { name: 'CRYSTAL CASE FILES · N=7', at: [-18, 1.5, -10], cam: [-9, 2.6, -1] },
-  { name: 'LORENZ ATTRACTOR · σ=10 ρ=28 β=8/3', at: [18, 3, -14], cam: [9, 3.6, -4] },
-  { name: 'DATA HELIX · 0x4E4149595941', at: [-12, 3, -32], cam: [-4, 4, -22] },
-  { name: 'TORUS KNOT (3,7) · 9K POINTS', at: [14, 2.2, -36], cam: [6, 2.8, -26] },
-  { name: 'PANTHEON GATE · ICOSA CORE', at: [0, 5, -56], cam: [0, 6.5, -39] },
+// One landmark per chamber, in the order of lib/chambers.ts. The camera flies to `cam` and frames `at`.
+const LANDMARKS: { name: string; at: [number, number, number]; cam: [number, number, number]; shift?: number }[] = [
+  { name: 'PRISON REALM · 獄門疆 · GATE CLOSED', at: [0, 2, 0], cam: [0, 2.6, 11] },
+  { name: 'LIMITLESS · 4D TESSERACT · 16V 32E', at: [-18, 2, -8], cam: [-9, 2.8, 1] },
+  { name: 'CRYSTAL CASE FILES · N=7', at: [18, 1.5, -14], cam: [9, 2.6, -4] },
+  { name: 'LORENZ ATTRACTOR · σ=10 ρ=28 β=8/3', at: [-16, 3, -30], cam: [-7, 3.6, -20] },
+  { name: 'DATA HELIX · 10 ESSAYS', at: [16, 3, -36], cam: [8, 4, -26] },
+  { name: 'TORUS KNOT (3,7) · 9K POINTS', at: [-14, 2.2, -52], cam: [-6, 2.8, -42] },
+  { name: 'COUNCIL GRAPH · 1 + 100 NODES', at: [14, 3, -58], cam: [6, 3.6, -48] },
+  { name: 'HOLLOW PURPLE · 虚式「茈」', at: [-12, 3, -74], cam: [-4, 3.6, -64], shift: 0.36 },
+  { name: 'PANTHEON GATE · ICOSA CORE', at: [8, 5, -92], cam: [4, 6.5, -75] },
+  { name: 'SIX EYES · 六眼', at: [0, 3.5, -112], cam: [0, 3.5, -100], shift: 0.16 },
 ]
+const SEALED_NAME = 'PRISON REALM · 獄門疆 · SEALED'
 
 const BLUE = new THREE.Color('#6cc4ff')
 const GREEN = new THREE.Color('#17b860')
@@ -40,12 +48,12 @@ function dotTexture() {
   return new THREE.CanvasTexture(c)
 }
 
-type Props = { chamber: number; matrix: boolean }
+type Props = { chamber: number; matrix: boolean; sealed: boolean }
 
-export function RealmBackdrop({ chamber, matrix }: Props) {
+export function RealmBackdrop({ chamber, matrix, sealed }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const state = useRef({ chamber, matrix })
-  state.current = { chamber, matrix }
+  const state = useRef({ chamber, matrix, sealed })
+  state.current = { chamber, matrix, sealed }
 
   useEffect(() => {
     const canvas = ref.current
@@ -71,8 +79,9 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     const dot = dotTexture()
 
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 160)
-    const camPos = new THREE.Vector3(...LANDMARKS[0].cam)
-    const camLook = new THREE.Vector3(...LANDMARKS[0].at)
+    const first = LANDMARKS[state.current.chamber] ?? LANDMARKS[0]
+    const camPos = new THREE.Vector3(...first.cam)
+    const camLook = new THREE.Vector3(...first.at)
     camera.position.copy(camPos)
 
     // Accent materials recolor together when Matrix mode toggles.
@@ -100,7 +109,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     const tmp = new THREE.Object3D()
     for (let i = 0, placed = 0; placed < COUNT && i < 4000; i++) {
       const x = (Math.random() - 0.5) * 80
-      const z = Math.random() * -80 + 14
+      const z = Math.random() * -135 + 14
       if (LANDMARKS.some((l) => Math.hypot(l.at[0] - x, l.at[2] - z) < 6 || Math.hypot(l.cam[0] - x, l.cam[2] - z) < 4)) continue
       const h = 1 + Math.random() * 7
       const w = 0.2 + Math.random() * 0.6
@@ -113,12 +122,12 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     scene.add(field)
 
     // ——— Starfield
-    const P = 1800
+    const P = 2400
     const starPos = new Float32Array(P * 3)
     for (let i = 0; i < P; i++) {
       starPos[i * 3] = (Math.random() - 0.5) * 100
       starPos[i * 3 + 1] = Math.random() * 30 - 4
-      starPos[i * 3 + 2] = Math.random() * -100 + 24
+      starPos[i * 3 + 2] = Math.random() * -150 + 24
     }
     const starGeo = new THREE.BufferGeometry()
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3))
@@ -129,8 +138,8 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     const stars = new THREE.Points(starGeo, starMat)
     scene.add(stars)
 
-    const grid = new THREE.GridHelper(200, 150, '#1d3a63', '#0c1a30')
-    grid.position.y = -3
+    const grid = new THREE.GridHelper(300, 220, '#1d3a63', '#0c1a30')
+    grid.position.set(0, -3, -55)
     ;(grid.material as THREE.Material).transparent = true
     ;(grid.material as THREE.Material).opacity = 0.4
     scene.add(grid)
@@ -145,9 +154,148 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     pulse.position.y = -2.98
     scene.add(pulse)
 
+    // ——— 00 Prison Realm: the cubic stone from the opening, with an eye on every face
+    const glyphs = createGlyphTextures()
+    const prison = new THREE.Group()
+    prison.position.set(...LANDMARKS[0].at)
+    const prisonMat = new THREE.MeshPhysicalMaterial({
+      map: glyphs.map,
+      emissiveMap: glyphs.emissive,
+      emissive: new THREE.Color('#6cc4ff'),
+      emissiveIntensity: 1.1,
+      roughness: 0.35,
+      metalness: 0.2,
+      clearcoat: 0.7,
+      envMapIntensity: 1.2,
+    })
+    const prisonCube = new THREE.Mesh(new RoundedBoxGeometry(2.6, 2.6, 2.6, 4, 0.12), prisonMat)
+    prison.add(prisonCube)
+    const faceEye = new THREE.PlaneGeometry(2, 1)
+    const FACES: [number, number, number, number, number, number][] = [
+      [0, 0, 1, 0, 0, 0],
+      [0, 0, -1, 0, Math.PI, 0],
+      [1, 0, 0, 0, Math.PI / 2, 0],
+      [-1, 0, 0, 0, -Math.PI / 2, 0],
+      [0, 1, 0, -Math.PI / 2, 0, 0],
+      [0, -1, 0, Math.PI / 2, 0, 0],
+    ]
+    const prisonEyes = FACES.map(([x, y, z, rx, ry, rz], i) => {
+      const m = createEyeMaterial(i % 2 ? 1 : -1)
+      const e = new THREE.Mesh(faceEye, m)
+      e.position.set(x * 1.315, y * 1.315, z * 1.315)
+      e.rotation.set(rx, ry, rz)
+      prisonCube.add(e)
+      return m
+    })
+    // Talismans orbiting the seal
+    const talismans = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.6, 0.02), accent(new THREE.MeshBasicMaterial(), 1.6), 10)
+    prison.add(talismans)
+    const prisonRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.015, 8, 200), accent(new THREE.MeshBasicMaterial(), 2))
+    prisonRing.rotation.x = Math.PI / 2
+    prison.add(prisonRing)
+    scene.add(prison)
+    let sealAmt = 0
+    const gaze = new THREE.Vector2()
+
+    // ——— 06 Council graph: one node at the center linked to ~100 student leaders
+    const CN = 100
+    const nodes: THREE.Vector3[] = [new THREE.Vector3()]
+    for (let i = 0; i < CN; i++) {
+      const y = 1 - (i / (CN - 1)) * 2
+      const r = Math.sqrt(1 - y * y)
+      const a = i * 2.39996
+      nodes.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(3.4 + (Math.random() - 0.5) * 0.8))
+    }
+    const council = new THREE.Group()
+    council.position.set(...LANDMARKS[6].at)
+    const nodeGeo = new THREE.BufferGeometry().setFromPoints(nodes)
+    council.add(
+      new THREE.Points(
+        nodeGeo,
+        new THREE.PointsMaterial({ size: 0.32, map: dot, color: hdr(new THREE.Color('#dff0ff'), 2.4), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+      ),
+    )
+    const links: THREE.Vector3[] = []
+    for (let i = 1; i <= CN; i++) {
+      links.push(nodes[0], nodes[i])
+      const near = nodes
+        .map((n, j) => ({ j, d: j && j !== i ? n.distanceTo(nodes[i]) : Infinity }))
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 2)
+      for (const { j } of near) links.push(nodes[i], nodes[j])
+    }
+    council.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links), accent(new THREE.LineBasicMaterial({ transparent: true, opacity: 0.32 }), 1.6)))
+    const packetGeo = new THREE.BufferGeometry()
+    packetGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CN * 3), 3))
+    council.add(
+      new THREE.Points(
+        packetGeo,
+        accent(new THREE.PointsMaterial({ size: 0.22, map: dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 3),
+      ),
+    )
+    council.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), accent(new THREE.MeshBasicMaterial(), 3.2)))
+    scene.add(council)
+
+    // ——— 07 Hollow Purple: Blue (attraction) and Red (repulsion) collide into purple
+    const hp = new THREE.Group()
+    hp.position.set(...LANDMARKS[7].at)
+    const orbGeo = new THREE.SphereGeometry(0.45, 32, 32)
+    const red = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: hdr(new THREE.Color('#ff2a3a'), 3.4) }))
+    const blue = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: hdr(new THREE.Color('#2f7bff'), 3.4) }))
+    const haloRed = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: '#ff3048', blending: THREE.AdditiveBlending, depthWrite: false }))
+    const haloBlue = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: '#3d86ff', blending: THREE.AdditiveBlending, depthWrite: false }))
+    haloRed.scale.setScalar(3)
+    haloBlue.scale.setScalar(3)
+    red.add(haloRed)
+    blue.add(haloBlue)
+    const purpleMat = new THREE.MeshBasicMaterial({ color: hdr(new THREE.Color('#a64dff'), 4), transparent: true })
+    const purpleCore = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 48), purpleMat)
+    const purpleHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: '#b45cff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
+    purpleCore.add(purpleHalo)
+    purpleHalo.scale.setScalar(4)
+    const SW = 700
+    const swirlPos = new Float32Array(SW * 3)
+    const swirlCol = new Float32Array(SW * 3)
+    for (let i = 0; i < SW; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = 0.6 + Math.pow(Math.random(), 0.6) * 4
+      swirlPos.set([Math.cos(a) * r, (Math.random() - 0.5) * 0.4, Math.sin(a) * r], i * 3)
+      const c = new THREE.Color(Math.cos(a) > 0 ? '#ff4060' : '#4a8cff').multiplyScalar(1.6)
+      swirlCol.set([c.r, c.g, c.b], i * 3)
+    }
+    const swirlGeo = new THREE.BufferGeometry()
+    swirlGeo.setAttribute('position', new THREE.BufferAttribute(swirlPos, 3))
+    swirlGeo.setAttribute('color', new THREE.BufferAttribute(swirlCol, 3))
+    const swirl = new THREE.Points(swirlGeo, new THREE.PointsMaterial({ size: 0.09, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+    swirl.rotation.x = 0.35
+    hp.add(red, blue, purpleCore, swirl)
+    // Raised into the page header's open space, where the collision is not hidden by cards.
+    hp.position.y += 2.3
+    hp.scale.setScalar(0.8)
+    scene.add(hp)
+
+    // ——— 09 Six Eyes: two vast eyes that follow the visitor
+    const six = new THREE.Group()
+    six.position.set(...LANDMARKS[9].at)
+    const sixEyes = [createEyeMaterial(-1), createEyeMaterial(1)]
+    const sixGeo = new THREE.PlaneGeometry(6.4, 3.2)
+    sixEyes.forEach((m, i) => {
+      const e = new THREE.Mesh(sixGeo, m)
+      e.position.x = i ? 3.7 : -3.7
+      six.add(e)
+    })
+    const sixRing = new THREE.Mesh(new THREE.TorusGeometry(8, 0.03, 8, 240), accent(new THREE.MeshBasicMaterial(), 1.8))
+    const sixMarks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.25, 0), accent(new THREE.MeshBasicMaterial(), 2.6), 6)
+    six.add(sixRing, sixMarks)
+    // Sit above the frame's center so the eyes peek over the page content.
+    six.position.y += 2.6
+    six.scale.setScalar(0.72)
+    scene.add(six)
+    let blinkAt = 3
+
     // ——— 01 Tesseract: a 4D hypercube rotated in the XW and ZW planes, then projected to 3D
     const tesseract = new THREE.Group()
-    tesseract.position.set(...LANDMARKS[0].at)
+    tesseract.position.set(...LANDMARKS[1].at)
     const v4: number[][] = []
     for (let i = 0; i < 16; i++) v4.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1])
     const edges: [number, number][] = []
@@ -191,7 +339,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
 
     // ——— 02 Crystal case files: a slow ring of monoliths around a core
     const cluster = new THREE.Group()
-    cluster.position.set(...LANDMARKS[1].at)
+    cluster.position.set(...LANDMARKS[2].at)
     const clusterEdge = accent(new THREE.LineBasicMaterial({ transparent: true, opacity: 0.9 }), 1.8)
     const monolithGeo = new THREE.OctahedronGeometry(1, 0)
     const monolithEdges = new THREE.EdgesGeometry(monolithGeo)
@@ -230,7 +378,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     lorenzGeo.setAttribute('position', new THREE.BufferAttribute(lorenzPos, 3))
     lorenzGeo.setAttribute('color', new THREE.BufferAttribute(lorenzCol, 3))
     const lorenz = new THREE.Group()
-    lorenz.position.set(...LANDMARKS[2].at)
+    lorenz.position.set(...LANDMARKS[3].at)
     lorenz.add(new THREE.Line(lorenzGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 })))
     const tracer = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), new THREE.MeshBasicMaterial({ color: hdr(new THREE.Color('#ffffff'), 6) }))
     lorenz.add(tracer)
@@ -239,7 +387,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     // ——— 04 Data helix: two strands of bits with base-pair rungs
     const HN = 64
     const helix = new THREE.Group()
-    helix.position.set(...LANDMARKS[3].at)
+    helix.position.set(...LANDMARKS[4].at)
     const helixMat = new THREE.MeshBasicMaterial({ color: '#ffffff' })
     const bits = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), helixMat, HN * 2 + HN / 2)
     const silver = hdr(new THREE.Color('#c9d8ec'), 1.6)
@@ -302,12 +450,12 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
     })
     accents.push({ set: (c) => knotMat.uniforms.uColor.value.copy(c), k: 1 })
     const knot = new THREE.Points(knotGeo, knotMat)
-    knot.position.set(...LANDMARKS[4].at)
+    knot.position.set(...LANDMARKS[5].at)
     scene.add(knot)
 
     // ——— 06 Pantheon gate: counter-rotating rings, tick marks, crystal core, orbiting moons
     const gate = new THREE.Group()
-    gate.position.set(...LANDMARKS[5].at)
+    gate.position.set(...LANDMARKS[8].at)
     const ringA = new THREE.Mesh(new THREE.TorusGeometry(6, 0.07, 12, 240), accent(new THREE.MeshBasicMaterial(), 2.4))
     const ringB = new THREE.Mesh(new THREE.TorusGeometry(6.8, 0.03, 8, 240), accent(new THREE.MeshBasicMaterial(), 1.6))
     const ticks = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), accent(new THREE.MeshBasicMaterial(), 1.8), 96)
@@ -379,7 +527,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
       last = now
       t += dt * motion
 
-      const { chamber: ci, matrix: mx } = state.current
+      const { chamber: ci, matrix: mx, sealed: sl } = state.current
       if (ci !== prevChamber) {
         prevChamber = ci
         warp = 1
@@ -393,7 +541,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
       if (wide) {
         dir.subVectors(look, target).normalize()
         right.crossVectors(dir, up).normalize()
-        look.addScaledVector(right, -target.distanceTo(look) * 0.42)
+        look.addScaledVector(right, -target.distanceTo(look) * (L.shift ?? 0.42))
       }
       const k = 1 - Math.exp(-1.5 * dt)
       camPos.lerp(target, k)
@@ -427,7 +575,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
       pulseMat.opacity = (1 - pp) * 0.8
 
       updateTesseract(t)
-      tesseract.position.y = LANDMARKS[0].at[1] + Math.sin(t * 0.9) * 0.25
+      tesseract.position.y = LANDMARKS[1].at[1] + Math.sin(t * 0.9) * 0.25
 
       cluster.rotation.y = t * 0.12
       core.rotation.y = -t * 0.5
@@ -453,6 +601,83 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
         m.position.set(Math.cos(a) * r, Math.sin(a * 0.7) * 1.2, Math.sin(a) * r)
       })
 
+      // Prison Realm: slit eyes watch; once sealed they open wide and the stone stops turning
+      gaze.set(pointer.x, -pointer.y)
+      sealAmt += ((sl ? 1 : 0) - sealAmt) * (1 - Math.exp(-2 * dt))
+      prisonCube.rotation.y = t * 0.25 * (1 - sealAmt)
+      prisonCube.rotation.x = Math.sin(t * 0.4) * 0.15 * (1 - sealAmt)
+      prison.position.y = LANDMARKS[0].at[1] + Math.sin(t * 0.8) * 0.2
+      prisonMat.emissiveIntensity = 1.1 - sealAmt * (0.75 + Math.sin(t * 6) * 0.15)
+      const prisonBlink = Math.max(0, Math.sin(t * 0.9) - 0.96) * 25
+      prisonEyes.forEach((m, i) => {
+        m.uniforms.uTime.value = t
+        m.uniforms.uOpen.value = THREE.MathUtils.lerp(0.22 + 0.06 * Math.sin(t * 1.3 + i), 1, sealAmt) * (1 - Math.min(1, prisonBlink))
+        m.uniforms.uIntensity.value = 1 + sealAmt * 0.8
+        m.uniforms.uGaze.value.copy(gaze)
+        m.uniforms.uDilate.value = 1 - sealAmt * 0.35
+        m.uniforms.uPulse.value = sealAmt * (0.5 + 0.5 * Math.sin(t * 6))
+      })
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + t * 0.3
+        tmp.position.set(Math.cos(a) * 2.6, Math.sin(a * 2 + t) * 0.15, Math.sin(a) * 2.6)
+        tmp.rotation.set(0, -a + Math.PI / 2, 0)
+        tmp.scale.setScalar(1)
+        tmp.updateMatrix()
+        talismans.setMatrixAt(i, tmp.matrix)
+      }
+      talismans.instanceMatrix.needsUpdate = true
+
+      // Council graph: packets travel from the center to every node
+      council.rotation.y = t * 0.1
+      const pk = packetGeo.attributes.position.array as Float32Array
+      for (let i = 0; i < CN; i++) {
+        const f = (t * 0.35 + i * 0.618) % 1
+        pk[i * 3] = nodes[i + 1].x * f
+        pk[i * 3 + 1] = nodes[i + 1].y * f
+        pk[i * 3 + 2] = nodes[i + 1].z * f
+      }
+      packetGeo.attributes.position.needsUpdate = true
+
+      // Hollow Purple: a 9-second cycle of orbit, collision, bloom and fade
+      const hpT = t % 9
+      const close = Math.min(1, hpT / 5.5)
+      const orbiting = hpT < 5.5
+      const orbitR = 3.2 * (1 - close * close * (3 - 2 * close))
+      const orbitA = hpT * (1.2 + hpT * 0.55)
+      red.visible = blue.visible = orbiting
+      red.position.set(Math.cos(orbitA) * orbitR, Math.sin(orbitA * 0.5) * 0.3, Math.sin(orbitA) * orbitR)
+      blue.position.set(-red.position.x, -red.position.y, -red.position.z)
+      const burst = hpT < 5.5 ? 0 : hpT < 7.5 ? 1 - Math.pow(1 - (hpT - 5.5) / 2, 3) : 1 - (hpT - 7.5) / 1.5
+      purpleCore.visible = burst > 0.001
+      purpleCore.scale.setScalar(Math.max(0.001, burst * 2.2))
+      purpleMat.opacity = Math.min(1, burst * 1.5)
+      ;(purpleHalo.material as THREE.SpriteMaterial).opacity = burst
+      swirl.rotation.y = t * (0.6 + close * 2)
+      swirl.scale.setScalar(1 - close * 0.6 + burst * 0.8)
+      if (ci === 7) bloom.strength += burst * 0.8
+
+      // Six Eyes: follow the pointer, blink now and then
+      const sixBlink = t > blinkAt ? Math.sin(Math.min(1, (t - blinkAt) / 0.3) * Math.PI) : 0
+      if (t > blinkAt + 0.3) blinkAt = t + 2.5 + Math.random() * 4
+      sixEyes.forEach((m) => {
+        m.uniforms.uTime.value = t
+        m.uniforms.uOpen.value = 1 - sixBlink
+        m.uniforms.uIntensity.value = 1.15
+        m.uniforms.uGaze.value.copy(gaze)
+        m.uniforms.uDilate.value = 0.9 + Math.sin(t * 1.1) * 0.08
+        m.uniforms.uPulse.value = 0
+      })
+      sixRing.rotation.z = t * 0.08
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 - t * 0.2
+        tmp.position.set(Math.cos(a) * 8, Math.sin(a) * 8, 0)
+        tmp.rotation.set(t, t * 0.7, 0)
+        tmp.scale.setScalar(1)
+        tmp.updateMatrix()
+        sixMarks.setMatrixAt(i, tmp.matrix)
+      }
+      sixMarks.instanceMatrix.needsUpdate = true
+
       composer.render(dt)
 
       telemetry.fps += (1 / Math.max(raw, 1e-3) - telemetry.fps) * 0.05
@@ -460,7 +685,7 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
       telemetry.cam.x = camera.position.x
       telemetry.cam.y = camera.position.y
       telemetry.cam.z = camera.position.z
-      telemetry.landmark = L.name
+      telemetry.landmark = ci === 0 && sl ? SEALED_NAME : L.name
     }
     loop()
 
@@ -474,6 +699,8 @@ export function RealmBackdrop({ chamber, matrix }: Props) {
         ;(m.material as THREE.Material | undefined)?.dispose?.()
       })
       dot.dispose()
+      glyphs.map.dispose()
+      glyphs.emissive.dispose()
       env.dispose()
       pmrem.dispose()
       composer.dispose()

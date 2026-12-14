@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import type { ArtifactVariant } from '@/lib/types'
+import type { ArtifactVariant } from '@/content/projects'
 
 function buildVariant(variant: ArtifactVariant, mat: THREE.MeshPhysicalMaterial, wire: THREE.LineBasicMaterial) {
   const group = new THREE.Group()

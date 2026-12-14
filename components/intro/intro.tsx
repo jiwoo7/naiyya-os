@@ -5,13 +5,13 @@ import { type IntroPhase, RECOGNITION_LINES, T, createIntroScene, phaseAt } from
 
 const CAPTIONS: Record<IntroPhase, string> = {
   void: 'I — THE VOID',
-  cube: 'II — THE CUBIC STONE',
+  cube: 'II — THE CUBIC STONE · 獄門疆',
   fall: 'III — THE FALL',
   realm: 'IV — THE PRISM REALM',
-  eyes: 'V — THE EYES',
+  eyes: 'V — THE EYES · 六眼',
   recognition: 'VI — RECOGNITION',
-  transition: 'VII — THE TRANSITION',
-  shatter: 'VII — THE TRANSITION',
+  transition: 'VII — GATE OPEN',
+  shatter: 'VII — GATE OPEN',
 }
 
 type Props = {

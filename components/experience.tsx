@@ -1,7 +1,7 @@
 'use client'
 
+import { usePathname, useRouter } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
-import type { OSData } from '@/lib/types'
 import { Intro } from './intro/intro'
 import { OSShell } from './os/os-shell'
 
@@ -14,27 +14,35 @@ const subscribe = (cb: () => void) => {
 
 type Stage = 'intro' | 'revealed' | 'done'
 
-export function Experience({ data }: { data: OSData }) {
+// Page content always renders (and is server-rendered for search engines). The Prism Realm
+// opening plays over it only when a visit starts on the home page.
+export function Experience({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const router = useRouter()
   const reducedMotion = useSyncExternalStore(
     subscribe,
     () => window.matchMedia(QUERY).matches,
     () => false,
   )
-  const [stage, setStage] = useState<Stage>('intro')
+  const [stage, setStage] = useState<Stage>(pathname === '/' ? 'intro' : 'done')
   const [run, setRun] = useState(0)
 
   const showIntro = !reducedMotion && stage !== 'done'
-  const showOS = reducedMotion || stage !== 'intro'
+  const revealed = reducedMotion || stage !== 'intro'
+
+  const replay = () => {
+    router.push('/')
+    setStage('intro')
+    setRun((r) => r + 1)
+  }
 
   return (
     <>
-      {showOS && <OSShell key={`os-${run}`} data={data} onReplay={() => { setStage('intro'); setRun((r) => r + 1) }} />}
+      <OSShell revealed={revealed} onReplay={replay}>
+        {children}
+      </OSShell>
       {showIntro && (
-        <Intro
-          key={`intro-${run}`}
-          onReveal={() => setStage('revealed')}
-          onComplete={() => setStage('done')}
-        />
+        <Intro key={`intro-${run}`} onReveal={() => setStage('revealed')} onComplete={() => setStage('done')} />
       )}
     </>
   )
